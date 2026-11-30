@@ -48,6 +48,7 @@ tools = [
 ]
 
 
+
 def chat_with_ai(message: str, session_id: str):
 
     # Get existing conversation or create a new one
@@ -56,20 +57,37 @@ def chat_with_ai(message: str, session_id: str):
 
     messages = conversation_history[session_id]
 
+    # Add system instructions for the AI
+    if not messages:
+        messages.append({
+            "role": "system",
+            "content": """
+            You are a helpful AI personal assistant.
+
+            - For current weather questions, use get_weather.
+            - For latest news and changing information, use search_web.
+            - Use the tool results to answer the user.
+            - Never pretend to have fetched information without using a tool.
+            """
+        })
+
     # Add the latest user message
     messages.append({
         "role": "user",
         "content": message
     })
 
-    # Ask the AI whether it needs a tool
+    # Ask AI whether it needs a tool
     response = ollama.chat(
         model="qwen2.5:3b",
         messages=messages,
         tools=tools
     )
 
-    # Check whether the AI requested a tool
+    print("AI CONTENT:", response.message.content)
+    print("AI TOOL CALLS:", response.message.tool_calls)
+
+    # Check whether AI requested a tool
     if response.message.tool_calls:
 
         messages.append(response.message)
@@ -80,16 +98,20 @@ def chat_with_ai(message: str, session_id: str):
             arguments = tool_call.function.arguments
 
             if tool_name == "get_weather":
-
                 result = get_weather(arguments["city"])
-            elif tool_name =='search_web':
-                result= search_web(arguments['query'])
 
-                messages.append({
-                    "role": "tool",
-                    "tool_name": "get_weather",
-                    "content": json.dumps(result)
-                })
+            elif tool_name == "search_web":
+                result = search_web(arguments["query"])
+
+            else:
+                result = {"error": "Unknown tool"}
+
+            # Send the tool result back to AI
+            messages.append({
+                "role": "tool",
+                "tool_name": tool_name,
+                "content": json.dumps(result)
+            })
 
         # Ask AI to generate the final answer
         final_response = ollama.chat(
@@ -109,3 +131,4 @@ def chat_with_ai(message: str, session_id: str):
     })
 
     return answer
+

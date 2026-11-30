@@ -2,8 +2,20 @@ from fastapi import FastAPI,HTTPException
 from pydantic import BaseModel
 from assistant import chat_with_ai
 from weather import get_weather
-app= FastAPI(title='"AI Personal Assistant"')
+from fastapi.middleware.cors import CORSMiddleware
 
+
+app= FastAPI(title="AI Personal Assistant")
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[
+    "http://localhost:5173",
+    "http://127.0.0.1:5173"
+],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 @app.get("/")
 def home():
     return{
